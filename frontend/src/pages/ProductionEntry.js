@@ -62,7 +62,7 @@ const ProductionEntry = () => {
         }));
       }
     } catch (error) {
-      showToast('Unable to load .', 'danger');
+      showToast('Unable to load data.', 'danger');
     }
   };
 

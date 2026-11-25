@@ -39,7 +39,7 @@ const EditCustomer = () => {
         });
       }
     } catch (error) {
-      showToast('Unable to load .', 'danger');
+      showToast('Unable to load data.', 'danger');
       navigate('/customers');
     } finally {
       setFetching(false);

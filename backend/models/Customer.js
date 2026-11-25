@@ -38,8 +38,7 @@ const customerSchema = new mongoose.Schema({
   timestamps: true,
 });
 
-// Index for faster queries
-customerSchema.index({ buyerName: 1 });
+
 
 module.exports = mongoose.model('Customer', customerSchema);
 

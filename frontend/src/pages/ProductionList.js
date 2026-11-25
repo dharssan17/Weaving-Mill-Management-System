@@ -36,12 +36,13 @@ const ProductionList = () => {
     try {
       setLoading(true);
       const response = await productionService.getProductions({ limit: 1000 });
-      if (response.success) {
-        setProductions(response.data);
-        setFilteredProductions(response.data);
+      if (!response || response.success !== true || !Array.isArray(response.data)) {
+        throw new Error(response?.message || 'The production API returned an invalid response.');
       }
+      setProductions(response.data);
+      setFilteredProductions(response.data);
     } catch (error) {
-      showToast('Unable to load .', 'danger');
+      showToast(error.message || 'Unable to load production records.', 'danger');
     } finally {
       setLoading(false);
     }

@@ -149,7 +149,7 @@ const Billing = () => {
         setInvoices(sorted);
       }
     } catch (error) {
-      showToast('Unable to load .', 'danger');
+      showToast('Unable to load data.', 'danger');
     } finally {
       setFetchingInvoices(false);
     }
@@ -270,7 +270,7 @@ const Billing = () => {
         setViewModal({ show: true, invoice: response.data });
       }
     } catch (error) {
-      showToast('Unable to load .', 'danger');
+      showToast('Unable to load data.', 'danger');
     }
   };
 

@@ -212,11 +212,11 @@ const Dashboard = () => {
       <Card.Body className="d-flex align-items-center">
         <div 
           className="d-flex justify-content-center align-items-center rounded-circle me-3"
-          style={{ width: '48px', height: '48px', backgroundColor: `${color}15`, color: color }}
+          style={{ width: '48px', height: '48px', minWidth: '48px', flexShrink: 0, backgroundColor: `${color}15`, color: color }}
         >
           {icon}
         </div>
-        <div>
+        <div style={{ minWidth: 0, overflowWrap: 'break-word', wordWrap: 'break-word' }}>
           <p className="text-muted mb-1 fw-semibold" style={{ fontSize: '0.85rem' }}>{title}</p>
           <h4 className="mb-0 fw-bold" style={{ color: '#1e293b' }}>
             {value} {suffix && <span style={{ fontSize: '0.85rem', fontWeight: 'normal', color: '#64748b' }}>{suffix}</span>}
@@ -236,13 +236,20 @@ const Dashboard = () => {
       </div>
 
       {/* Main KPI Cards */}
-      <Row className="g-3 mb-4">
-        <Col md={4} lg={2}><StatCard title="Total Orders" value={metrics.totalOrders} icon={<ShoppingCart size={24} />} color="#3b82f6" /></Col>
-        <Col md={4} lg={3}><StatCard title="Total Production" value={metrics.totalProduction} suffix="Mts" icon={<Factory size={24} />} color="#10b981" /></Col>
-        <Col md={4} lg={3}><StatCard title="Total Delivered" value={metrics.totalDelivered} suffix="Mts" icon={<Truck size={24} />} color="#8b5cf6" /></Col>
-        <Col md={6} lg={2}><StatCard title="Pending" value={metrics.pendingMtrs} suffix="Mts" icon={<Layers size={24} />} color="#f59e0b" /></Col>
-        <Col md={6} lg={2}><StatCard title="Revenue" value={`₹${metrics.totalRevenue}`} icon={<IndianRupee size={24} />} color="#ef4444" /></Col>
-      </Row>
+      <div 
+        className="mb-4"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '1rem'
+        }}
+      >
+        <StatCard title="Total Orders" value={metrics.totalOrders} icon={<ShoppingCart size={24} />} color="#3b82f6" />
+        <StatCard title="Total Production" value={metrics.totalProduction} suffix="Mts" icon={<Factory size={24} />} color="#10b981" />
+        <StatCard title="Total Delivered" value={metrics.totalDelivered} suffix="Mts" icon={<Truck size={24} />} color="#8b5cf6" />
+        <StatCard title="Pending" value={metrics.pendingMtrs} suffix="Mts" icon={<Layers size={24} />} color="#f59e0b" />
+        <StatCard title="Revenue" value={`₹${metrics.totalRevenue}`} icon={<IndianRupee size={24} />} color="#ef4444" />
+      </div>
 
       <Row className="g-4 mb-4">
         {/* Charts Section */}
@@ -250,7 +257,7 @@ const Dashboard = () => {
           <Card className="h-100 border-0 shadow-sm" style={{ borderRadius: '12px' }}>
             <Card.Body>
               <h5 className="fw-bold mb-4 text-dark-blue">Production vs Delivery (Last 7 Active Days)</h5>
-              <div style={{ height: '300px' }}>
+              <div style={{ height: '300px', minWidth: 0, minHeight: 0 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={charts.prodVsDelivery} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
@@ -273,7 +280,7 @@ const Dashboard = () => {
             <Card className="border-0 shadow-sm flex-grow-1" style={{ borderRadius: '12px' }}>
               <Card.Body>
                 <h5 className="fw-bold mb-2 text-dark-blue">Order Status</h5>
-                <div style={{ height: '200px' }}>
+                <div style={{ height: '200px', minWidth: 0, minHeight: 0 }}>
                   {charts.orderStatus.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
@@ -303,21 +310,21 @@ const Dashboard = () => {
             <Card className="border-0 shadow-sm text-white" style={{ borderRadius: '12px', background: 'linear-gradient(135deg, #475569 0%, #334155 100%)' }}>
               <Card.Body>
                 <div className="d-flex align-items-center mb-3">
-                  <Activity size={20} className="me-2" />
+                  <Activity size={20} className="me-2 flex-shrink-0" />
                   <h5 className="fw-bold mb-0">Yarn Summary</h5>
                 </div>
-                <div className="d-flex justify-content-between mb-2">
-                  <span className="opacity-75"><PackagePlus size={16} className="me-1"/> Purchased</span>
-                  <span className="fw-bold">{metrics.yarnPurchased} Kg</span>
+                <div className="d-flex justify-content-between mb-2 gap-2">
+                  <span className="opacity-75 flex-shrink-0"><PackagePlus size={16} className="me-1"/> Purchased</span>
+                  <span className="fw-bold text-end" style={{ overflowWrap: 'break-word', wordBreak: 'break-word', minWidth: 0 }}>{metrics.yarnPurchased} Kg</span>
                 </div>
-                <div className="d-flex justify-content-between mb-2">
-                  <span className="opacity-75"><PackageMinus size={16} className="me-1"/> Returned</span>
-                  <span className="fw-bold">{metrics.yarnReturned} Kg</span>
+                <div className="d-flex justify-content-between mb-2 gap-2">
+                  <span className="opacity-75 flex-shrink-0"><PackageMinus size={16} className="me-1"/> Returned</span>
+                  <span className="fw-bold text-end" style={{ overflowWrap: 'break-word', wordBreak: 'break-word', minWidth: 0 }}>{metrics.yarnReturned} Kg</span>
                 </div>
                 <hr className="border-white opacity-25 my-2" />
-                <div className="d-flex justify-content-between">
-                  <span className="fw-semibold">Balance</span>
-                  <span className="fw-bold fs-5 text-info">{metrics.yarnBalance} Kg</span>
+                <div className="d-flex justify-content-between align-items-center gap-2">
+                  <span className="fw-semibold flex-shrink-0">Balance</span>
+                  <span className="fw-bold fs-5 text-info text-end" style={{ overflowWrap: 'break-word', wordBreak: 'break-word', minWidth: 0 }}>{metrics.yarnBalance} Kg</span>
                 </div>
               </Card.Body>
             </Card>

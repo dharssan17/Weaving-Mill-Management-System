@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Container, Navbar, Nav, Button } from 'react-bootstrap';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { authService } from '../services/authService';
-import { LayoutDashboard, Users, ShoppingCart, Factory, Truck, FileText, UserCircle, LogOut, PackagePlus, PackageMinus, Activity } from 'lucide-react';
+import { LayoutDashboard, Users, ShoppingCart, Factory, Truck, FileText, UserCircle, LogOut, PackagePlus, PackageMinus, Activity, Bot } from 'lucide-react';
+import WeaveBot from './WeaveBot/WeaveBot';
 
 const Layout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const user = authService.getCurrentUser();
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   const handleLogout = () => {
     authService.logout();
@@ -131,7 +133,7 @@ const Layout = ({ children }) => {
       </div>
 
       {/* Main Content */}
-      <div className="flex-grow-1 d-flex flex-column vh-100 overflow-hidden">
+      <div className={`flex-grow-1 d-flex flex-column vh-100 overflow-hidden ${isChatOpen ? 'wb-layout-shifted' : ''}`} style={{ transition: 'margin-right 0.3s ease' }}>
         {/* Top Navbar */}
         <Navbar expand="lg" className="top-navbar px-4 py-3">
           <Container fluid className="px-0">
@@ -141,6 +143,13 @@ const Layout = ({ children }) => {
             <Navbar.Toggle aria-controls="basic-navbar-nav" />
             <Navbar.Collapse id="basic-navbar-nav" className="justify-content-end">
               <Nav className="align-items-center gap-3">
+                <button
+                  className={`wb-fab ${isChatOpen ? 'wb-fab--active' : ''}`}
+                  onClick={() => setIsChatOpen(!isChatOpen)}
+                  title="WeaveBot Assistant"
+                >
+                  <Bot size={18} />
+                </button>
                 <Button 
                   variant="outline-danger" 
                   size="sm" 
@@ -163,6 +172,9 @@ const Layout = ({ children }) => {
           </Container>
         </div>
       </div>
+
+      {/* WeaveBot Assistant Panel */}
+      <WeaveBot isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
     </div>
   );
 };

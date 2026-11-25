@@ -1,0 +1,46 @@
+# WeaveBot — Implementation Walkthrough
+
+Enterprise AI assistant panel integrated into the Textile Weaving Mill Progress Management System.
+
+---
+
+## Architecture (Conversation Manager)
+
+A lightweight context-manager was implemented in the Flask backend to pave the way for the future migration of the NLP engine, while preserving the existing rule-based React application architecture.
+
+```mermaid
+graph TD
+    A["React Frontend (chatService.js)"] -.->|Future Migration| B["POST /api/bot/chat"]
+    A -->|Current Flow| C["GET /api/bot/*"]
+    
+    B --> D["Conversation Manager (conversation_service.py)"]
+    D -->|Store Context| E["In-Memory Dict"]
+    
+    subgraph Context
+        F["last_intent"]
+        G["last_order"]
+        H["last_invoice"]
+    end
+    E --> F
+    E --> G
+    E --> H
+```
+
+---
+
+## 1. Conversation Service (`conversation_service.py`)
+Built a scalable `ConversationService` class capable of tracking the active state of individual conversations utilizing a `conversation_id`.
+- The service retains memory of specific fields: `last_intent`, `last_order`, `last_invoice`, `last_challan`, `last_customer`, and `last_workflow_stage`.
+- Also initializes an empty `history` array to eventually append standard `"role": "user"`, `"content": "..."` messages for LLM context injection.
+- Currently stores this data in-memory via a Python dictionary, enabling extreme performance for the initial rollout, while being easily swappable to Redis when scaled.
+
+## 2. API Endpoint (`POST /api/bot/chat`)
+Created a dedicated endpoint specifically for accepting conversation requests.
+- Accepts `{"conversationId": "...", "message": "...", "context": {...}}`.
+- Updates the memory state in `ConversationService` for the specified conversation.
+- Returns the full context state structure back to the caller to maintain state-sync.
+- Left the existing frontend architecture (such as the `GET /api/bot/orders` endpoints) 100% untouched to ensure the chatbot functions natively during this transitionary period.
+
+## Verification
+- Sent mock cURL requests specifying an arbitrary `conversationId` alongside contextual updates (like `"last_order": "ORD1025"`).
+- Checked response arrays, successfully capturing and returning the accurately merged state properties while defaulting other non-specified entities to `null`.

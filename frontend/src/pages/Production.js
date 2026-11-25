@@ -70,15 +70,13 @@ const Production = () => {
     try {
       setFetchingProductions(true);
       const response = await productionService.getProductions({ limit: 1000 });
-      if (response.success) {
-        // Sort by date descending (newest first)
-        const sorted = response.data.sort((a, b) => {
-          return new Date(b.date) - new Date(a.date);
-        });
-        setProductions(sorted);
+      if (!response || response.success !== true || !Array.isArray(response.data)) {
+        throw new Error(response?.message || 'The production API returned an invalid response.');
       }
+      const sorted = [...response.data].sort((a, b) => new Date(b.date) - new Date(a.date));
+      setProductions(sorted);
     } catch (error) {
-      showToast('Unable to load production records.', 'danger');
+      showToast(error.message || 'Unable to load production records.', 'danger');
     } finally {
       setFetchingProductions(false);
     }
@@ -374,6 +372,8 @@ const Production = () => {
               <thead>
                 <tr>
                   <th>Date</th>
+                  <th>Design No.</th>
+                  <th>Loom No.</th>
                   <th>DC No</th>
                   <th>Pieces</th>
                   <th>Today Mtrs</th>
@@ -385,6 +385,8 @@ const Production = () => {
                 {productions.map((production) => (
                   <tr key={production._id}>
                     <td>{formatDate(production.date)}</td>
+                    <td>{production.designNo || '-'}</td>
+                    <td>{production.loomNo || '-'}</td>
                     <td>{production.dcNo || '-'}</td>
                     <td>{production.pieces || '-'}</td>
                     <td>{production.todayMtrs?.toFixed(2)}</td>

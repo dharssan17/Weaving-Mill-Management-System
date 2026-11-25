@@ -32,3 +32,10 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local secret key files
+groq-key.txt
+
