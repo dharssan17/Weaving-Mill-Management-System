@@ -600,3 +600,6 @@ When generating technical documentation, SRS, or gap-analysis notes from this co
 ## License
 
 ISC
+
+admin@example.com
+admin123
