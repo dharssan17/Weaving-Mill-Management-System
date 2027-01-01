@@ -2,7 +2,7 @@ const Customer = require('../models/Customer');
 
 // @desc    Get all customers
 // @route   GET /api/customers
-// @access  Private (admin, data_entry)
+// @access  Administrator
 exports.getCustomers = async (req, res) => {
   try {
     const customers = await Customer.find().sort({ buyerName: 1 });
@@ -22,7 +22,7 @@ exports.getCustomers = async (req, res) => {
 
 // @desc    Get customers for dropdown (id + buyerName only)
 // @route   GET /api/customers/dropdown
-// @access  Private (admin, data_entry)
+// @access  Administrator
 exports.getCustomersDropdown = async (req, res) => {
   try {
     const customers = await Customer.find()
@@ -48,7 +48,7 @@ exports.getCustomersDropdown = async (req, res) => {
 
 // @desc    Get single customer
 // @route   GET /api/customers/:id
-// @access  Private (admin, data_entry)
+// @access  Administrator
 exports.getCustomer = async (req, res) => {
   try {
     const customer = await Customer.findById(req.params.id);
@@ -80,7 +80,7 @@ exports.getCustomer = async (req, res) => {
 
 // @desc    Create customer
 // @route   POST /api/customers
-// @access  Private (admin, data_entry)
+// @access  Administrator
 exports.createCustomer = async (req, res) => {
   try {
     const { buyerName, address, gstNo, phone, email, city } = req.body;
@@ -159,7 +159,7 @@ exports.createCustomer = async (req, res) => {
 
 // @desc    Update customer
 // @route   PUT /api/customers/:id
-// @access  Private (admin, data_entry)
+// @access  Administrator
 exports.updateCustomer = async (req, res) => {
   try {
     const { buyerName, address, gstNo, phone, email, city } = req.body;

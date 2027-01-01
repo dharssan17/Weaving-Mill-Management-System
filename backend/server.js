@@ -1,18 +1,14 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const path = require('path');
 const connectDB = require('./config/database');
 
 // Load environment variables
-dotenv.config();
+dotenv.config({ path: path.join(__dirname, '.env') });
 
 // Initialize Express app
 const app = express();
-
-// Connect to database (non-blocking)
-connectDB().catch(err => {
-  console.error('Database connection failed, but server will continue...');
-});
 
 // Middleware
 app.use(cors({
@@ -43,6 +39,14 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Server is running' });
 });
 
+if (process.env.SERVE_FRONTEND === 'true') {
+  const build = path.resolve(__dirname, '../frontend/build');
+  app.use(express.static(build));
+  app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
+    res.sendFile(path.join(build, 'index.html'));
+  });
+}
+
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error('[SERVER ERROR]', err.stack);
@@ -67,10 +71,14 @@ app.use((req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`[SERVER] ✅ Server running on port ${PORT}`);
-  console.log(`[SERVER] Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`[SERVER] API Base URL: http://localhost:${PORT}/api`);
-  console.log(`[SERVER] Health Check: http://localhost:${PORT}/api/health`);
+connectDB().then(() => {
+  app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
+    console.log(`[SERVER] ✅ Server running on port ${PORT}`);
+    console.log(`[SERVER] Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`[SERVER] API Base URL: http://localhost:${PORT}/api`);
+    console.log(`[SERVER] Health Check: http://localhost:${PORT}/api/health`);
+  });
+}).catch(() => {
+  process.exit(1);
 });
 

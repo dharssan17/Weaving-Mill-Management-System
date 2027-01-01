@@ -7,7 +7,7 @@ const {
   updateInvoice,
   deleteInvoice,
 } = require('../controllers/invoiceController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect } = require('../middleware/auth');
 
 // All routes are protected
 router.use(protect);
@@ -16,13 +16,13 @@ router.use(protect);
 router
   .route('/')
   .get(getInvoices)
-  .post(authorize('admin'), createInvoice); // Only admin can create invoices
+  .post(createInvoice); // Only admin can create invoices
 
 router
   .route('/:id')
   .get(getInvoice)
-  .put(authorize('admin'), updateInvoice) // Only admin can update invoices
-  .delete(authorize('admin'), deleteInvoice); // Only admin can delete invoices
+  .put(updateInvoice) // Only admin can update invoices
+  .delete(deleteInvoice); // Only admin can delete invoices
 
 module.exports = router;
 

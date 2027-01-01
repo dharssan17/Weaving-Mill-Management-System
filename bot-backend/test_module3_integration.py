@@ -6,12 +6,13 @@ POST http://localhost:5001/api/bot/chat
 
 Verifies:
 1. Response returns success: True
-2. Intent is correctly parsed by LLM (or fallback)
+2. Intent is correctly parsed by the local parser
 3. Structured card data is attached (workflow_card, order_list_card, production_card, quality_card, etc.)
 4. Human-readable response text is generated properly without any old regex fallback message
 """
 
 import json
+import os
 import urllib.request
 
 BASE_URL = "http://localhost:5001/api/bot/chat"
@@ -38,7 +39,7 @@ def test_query(msg):
     req = urllib.request.Request(
         BASE_URL,
         data=req_data,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["WEAVEBOT_TEST_TOKEN"]},
     )
 
     try:

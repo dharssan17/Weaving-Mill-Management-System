@@ -108,21 +108,21 @@ const Login = () => {
 
   return (
     <Container className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}>
-      <Card style={{ width: '100%', maxWidth: '400px' }}>
-        <Card.Body>
+      <Card style={{ width: '100%', maxWidth: '420px' }}>
+        <Card.Body className="p-4 p-sm-5">
           <Card.Title className="text-center mb-4">
-            <h3>Weaving Mill Management</h3>
-            <p className="text-muted">Sign in to your account</p>
+            <h1 className="h4 fw-bold text-dark-blue">Weaving Mill</h1>
+            <p className="text-muted">Administrator sign-in</p>
           </Card.Title>
 
           {error && <Alert variant="danger">{error}</Alert>}
 
           <Form onSubmit={handleSubmit}>
-            <Form.Group className="mb-3">
+            <Form.Group controlId="loginEmail" className="mb-3">
               <Form.Label>Email Address</Form.Label>
               <Form.Control
                 type="email"
-                name="email"
+                name="email" autoComplete="username"
                 placeholder="Enter email"
                 value={formData.email}
                 onChange={handleChange}
@@ -134,11 +134,11 @@ const Login = () => {
               </Form.Control.Feedback>
             </Form.Group>
 
-            <Form.Group className="mb-3">
+            <Form.Group controlId="loginPassword" className="mb-4">
               <Form.Label>Password</Form.Label>
               <Form.Control
                 type="password"
-                name="password"
+                name="password" autoComplete="current-password"
                 placeholder="Enter password"
                 value={formData.password}
                 onChange={handleChange}

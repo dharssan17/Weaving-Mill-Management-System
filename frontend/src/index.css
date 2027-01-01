@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 :root {
   --theme-dark-blue: #1e3a5f;
   --theme-maroon: #800000;
@@ -118,7 +116,22 @@ code {
 }
 
 /* Sidebar & Navigation */
+.mill-main, .top-navbar .navbar-brand {
+  min-width: 0;
+}
+
+.mill-menu {
+  flex: none;
+  width: 244px;
+  --bs-offcanvas-width: 244px;
+}
+
 .sidebar-wrapper {
+  width: 100%;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 20px 0;
+
   background-color: var(--theme-dark-blue) !important;
   box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
   z-index: 1040;
@@ -127,14 +140,20 @@ code {
 .sidebar-link {
   color: rgba(255, 255, 255, 0.7) !important;
   border-radius: 8px;
-  margin: 0.25rem 1rem;
-  padding: 0.75rem 1rem !important;
+  margin: 2px 6px;
+  padding: 10px 12px !important;
+  font-size: 0.94rem;
   transition: all 0.2s ease;
   display: flex !important;
   align-items: center;
   gap: 12px;
   font-weight: 500;
   text-decoration: none;
+}
+
+@media (max-height: 760px) {
+  .sidebar-wrapper { padding: 12px 0; }
+  .sidebar-link { padding-block: 7px !important; }
 }
 
 .sidebar-link:hover {
@@ -157,7 +176,7 @@ code {
 /* Tables */
 .table-responsive {
   border-radius: 8px;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .table {

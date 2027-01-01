@@ -1,5 +1,8 @@
+import json
 import re
-from flask import Blueprint, jsonify, request
+from http.client import HTTPConnection, HTTPException
+from flask import Blueprint, current_app, g, jsonify, request
+from services.intent_service import detect_local
 from services import (
     order_service,
     production_service,
@@ -28,29 +31,54 @@ def error_response(message, status_code=400):
         "data": None
     }), status_code
 
+@bp.before_request
+def require_admin():
+    """Validate each request against the same active account as the ERP."""
+    if request.method == "OPTIONS" or request.endpoint == "chatbot.get_health":
+        return None
+    token = request.headers.get("Authorization", "")
+    if not token.startswith("Bearer "):
+        return error_response("Administrator login required", 401)
+
+    api = HTTPConnection("127.0.0.1", current_app.config["API_PORT"], timeout=5)
+    try:
+        api.request("GET", "/api/auth/me", headers={"Authorization": token})
+        response = api.getresponse()
+        if response.status in (401, 403):
+            return error_response("Administrator login required", 401)
+        if response.status != 200:
+            return error_response("Unable to verify session", 503)
+        user = json.loads(response.read())["data"]["user"]
+        if user["role"] != "admin":
+            return error_response("Administrator access required", 403)
+        g.admin_id = user["id"]
+    except (OSError, HTTPException, ValueError, KeyError, TypeError):
+        return error_response("Unable to verify session", 503)
+    finally:
+        api.close()
+
+
 @bp.route('/chat', methods=['POST'])
 def handle_chat():
     """
-    Main chat endpoint — Module 2/3/4 LLM-powered intent detection with Conversation Memory.
+    Main chat endpoint with local intent detection and conversation memory.
 
     Flow:
         User message
             → Retrieve Previous Context from ConversationService
-            → LLMService.detect_intent(message, context=prev_context)
+            → Detect intent and entities using previous context
             → ActionRouter.route()          (calls existing services → Repository → MongoDB)
             → ResponseEngine.build_response() (builds response string & card data & context updates)
             → Update Conversation Context
             → Structured response           (returned to the React frontend)
 
-    The LLM NEVER answers the user directly.
     MongoDB remains the sole source of truth for all data.
     """
-    from services.llm_service import get_llm_service
     from services.action_router import route as action_route
     from services.response_engine import build_response
 
     data = request.get_json() or {}
-    conversation_id = data.get("conversationId") or "default_conversation"
+    conversation_id = g.admin_id + ":" + (data.get("conversationId") or "default_conversation")
     message = data.get("message", "").strip()
 
     if not message:
@@ -68,9 +96,7 @@ def handle_chat():
     # Store user message in conversation history
     conversation_manager.add_message(conversation_id, "user", message)
 
-    # ── Step 1: LLM-powered intent detection with Conversation Memory ──
-    llm = get_llm_service()
-    intent_result = llm.detect_intent(message, context=prev_context)
+    intent_result = detect_local(message, context=prev_context)
     intent = intent_result.get("intent", "UNKNOWN")
     entities = intent_result.get("entities", {})
 
@@ -151,32 +177,6 @@ def get_test_responses():
         "looms_idle": loom_service.get_idle_looms(),
         "workflow": workflow_service.get_workflow()
     })
-
-# ─── LLM Test (Module 1 — Isolated) ─────────────────────
-
-@bp.route('/test-llm', methods=['POST'])
-def test_llm():
-    """
-    Temporary endpoint to verify the Groq LLM connection.
-    No chatbot integration — purely a pass-through to LLMService.
-    """
-    from services.llm_service import get_llm_service
-
-    data = request.get_json() or {}
-    message = data.get("message", "").strip()
-
-    if not message:
-        return jsonify({"success": False, "response": None, "error": "Missing 'message' in request body."}), 400
-
-    llm = get_llm_service()
-    result = llm.generate(message)
-
-    status_code = 200 if result["success"] else 500
-    return jsonify({
-        "success": result["success"],
-        "response": result.get("response"),
-        "error": result.get("error"),
-    }), status_code
 
 # ─── Orders ──────────────────────────────────────────────
 

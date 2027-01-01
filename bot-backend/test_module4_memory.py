@@ -9,6 +9,7 @@ Tests the multi-turn conversational flows:
 """
 
 import json
+import os
 import time
 import urllib.request
 
@@ -23,7 +24,7 @@ def send_message(conv_id, msg):
     req = urllib.request.Request(
         BASE_URL,
         data=req_data,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["WEAVEBOT_TEST_TOKEN"]},
     )
 
     try:

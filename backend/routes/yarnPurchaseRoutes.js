@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { protect, authorize } = require('../middleware/auth');
+const { protect } = require('../middleware/auth');
 const {
   getPurchases,
   getPurchase,
@@ -11,11 +11,11 @@ const {
 
 router.route('/')
   .get(protect, getPurchases)
-  .post(protect, authorize('admin'), createPurchase);
+  .post(protect, createPurchase);
 
 router.route('/:id')
   .get(protect, getPurchase)
-  .put(protect, authorize('admin'), updatePurchase)
-  .delete(protect, authorize('admin'), deletePurchase);
+  .put(protect, updatePurchase)
+  .delete(protect, deletePurchase);
 
 module.exports = router;

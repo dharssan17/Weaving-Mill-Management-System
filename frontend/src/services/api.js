@@ -56,7 +56,7 @@ api.interceptors.response.use(
       console.error('[FRONTEND API] No response received. Check if backend is running on', API_URL);
     }
     
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && error.config?.url !== '/auth/login') {
       // Unauthorized - clear token and redirect to login
       localStorage.removeItem('token');
       localStorage.removeItem('user');

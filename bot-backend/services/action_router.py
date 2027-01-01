@@ -1,7 +1,7 @@
 """
 ActionRouter — Routes structured intent JSON to the correct service functions.
 
-Receives the output from LLMService.detect_intent() (or the fallback IntentService)
+Receives the output from the local intent detector
 and calls the appropriate service to fetch data from MongoDB via the Repository.
 
 Does NOT generate user-facing text — that is ResponseEngine's job.
@@ -162,6 +162,15 @@ def route(intent_result):
                 "message": "Conversation context has been reset. What would you like to know?",
             },
         }
+
+    if intent == "WORKFLOW_HELP":
+        return {"source_intent": intent, "data": workflow_service.get_workflow()}
+
+    if intent == "DISPATCH_STATUS":
+        return {"source_intent": intent, "data": dispatch_service.get_dispatch_status()}
+
+    if intent == "PACKING_STATUS":
+        return {"source_intent": intent, "data": packing_service.get_packing_status()}
 
     if intent == "SEARCH_YARN_RETURN":
         yarn_return_no = entities.get("yarnReturnNo")

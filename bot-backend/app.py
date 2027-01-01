@@ -1,3 +1,4 @@
+import os
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -12,7 +13,7 @@ def create_app(config_class=Config):
     # Enable CORS for the React frontend securely
     CORS(app, resources={
         r"/*": {
-            "origins": "http://localhost:3000",
+            "origins": os.getenv("FRONTEND_URL", "http://localhost:3000"),
             "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
             "allow_headers": ["Content-Type", "Authorization"]
         }
@@ -30,4 +31,4 @@ def create_app(config_class=Config):
 
 if __name__ == '__main__':
     app = create_app()
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    app.run(host=os.getenv("HOST", "127.0.0.1"), port=5001)

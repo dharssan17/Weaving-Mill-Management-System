@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Container, Navbar, Nav, Button } from 'react-bootstrap';
+import { Container, Navbar, Nav, Button, Offcanvas } from 'react-bootstrap';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { authService } from '../services/authService';
-import { LayoutDashboard, Users, ShoppingCart, Factory, Truck, FileText, UserCircle, LogOut, PackagePlus, PackageMinus, Activity, Bot } from 'lucide-react';
+import { LayoutDashboard, Users, ShoppingCart, Factory, Truck, FileText, UserCircle, LogOut, PackagePlus, PackageMinus, Menu, Bot } from 'lucide-react';
 import WeaveBot from './WeaveBot/WeaveBot';
 
 const Layout = ({ children }) => {
@@ -10,6 +10,8 @@ const Layout = ({ children }) => {
   const location = useLocation();
   const user = authService.getCurrentUser();
   const [isChatOpen, setIsChatOpen] = useState(false);
+
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const handleLogout = () => {
     authService.logout();
@@ -23,20 +25,16 @@ const Layout = ({ children }) => {
   return (
     <div className="d-flex">
       {/* Sidebar */}
-      <div
+      <Offcanvas responsive="lg" show={menuOpen} onHide={() => setMenuOpen(false)} className="mill-menu">
+        <div
         className="sidebar-wrapper text-white d-flex flex-column"
-        style={{
-          width: '260px',
-          minHeight: '100vh',
-          padding: '24px 0',
-        }}
       >
-        <div className="px-4 mb-5 text-center">
+        <div className="px-4 mb-3 text-center">
           <h4 className="text-white fw-bold mb-1">Weaving Mill</h4>
           <small className="text-white-50 opacity-75">Management System</small>
         </div>
         
-        <Nav className="flex-column px-2 flex-grow-1">
+        <Nav className="flex-column flex-nowrap px-2 flex-grow-1">
           <Nav.Link
             href="/dashboard"
             className={`sidebar-link ${isActive('/dashboard') ? 'active' : ''}`}
@@ -61,7 +59,7 @@ const Layout = ({ children }) => {
             onClick={(e) => { e.preventDefault(); navigate('/orders'); }}
           >
             <ShoppingCart size={20} />
-            <span>Order Management</span>
+            <span>Orders</span>
           </Nav.Link>
           
           <Nav.Link
@@ -70,7 +68,7 @@ const Layout = ({ children }) => {
             onClick={(e) => { e.preventDefault(); navigate('/production'); }}
           >
             <Factory size={20} />
-            <span>Production Management</span>
+            <span>Production</span>
           </Nav.Link>
           
           <Nav.Link
@@ -79,7 +77,7 @@ const Layout = ({ children }) => {
             onClick={(e) => { e.preventDefault(); navigate('/delivery'); }}
           >
             <Truck size={20} />
-            <span>Delivery Management</span>
+            <span>Deliveries</span>
           </Nav.Link>
           
           <Nav.Link
@@ -91,7 +89,7 @@ const Layout = ({ children }) => {
             <span>Billing / Invoice</span>
           </Nav.Link>
 
-          <h6 className="text-white-50 px-3 mt-4 mb-2 text-uppercase" style={{fontSize: '0.75rem', letterSpacing: '1px'}}>Yarn Management</h6>
+          <h6 className="text-white-50 px-3 mt-3 mb-2 text-uppercase" style={{fontSize: '0.75rem', letterSpacing: '1px'}}>Yarn Management</h6>
           
           <Nav.Link
             href="/yarn-suppliers"
@@ -132,21 +130,25 @@ const Layout = ({ children }) => {
         </div>
       </div>
 
+      </Offcanvas>
+
       {/* Main Content */}
-      <div className={`flex-grow-1 d-flex flex-column vh-100 overflow-hidden ${isChatOpen ? 'wb-layout-shifted' : ''}`} style={{ transition: 'margin-right 0.3s ease' }}>
+      <div className={`mill-main flex-grow-1 d-flex flex-column vh-100 overflow-hidden ${isChatOpen ? 'wb-layout-shifted' : ''}`} style={{ transition: 'margin-right 0.3s ease' }}>
         {/* Top Navbar */}
-        <Navbar expand="lg" className="top-navbar px-4 py-3">
+        <Navbar expand className="top-navbar px-3 px-lg-4 py-2">
           <Container fluid className="px-0">
-            <Navbar.Brand className="fw-bold text-dark-blue m-0 fs-5">
+            <Button variant="link" className="d-lg-none p-1 me-2 text-dark-blue" aria-label="Open navigation" onClick={() => setMenuOpen(true)}>
+              <Menu size={22} />
+            </Button>
+            <Navbar.Brand className="fw-bold text-dark-blue text-truncate m-0 fs-5">
               Welcome back, {user?.username}
             </Navbar.Brand>
-            <Navbar.Toggle aria-controls="basic-navbar-nav" />
-            <Navbar.Collapse id="basic-navbar-nav" className="justify-content-end">
-              <Nav className="align-items-center gap-3">
+            <Navbar.Collapse id="basic-navbar-nav" className="justify-content-end flex-grow-0">
+              <Nav className="align-items-center gap-2">
                 <button
                   className={`wb-fab ${isChatOpen ? 'wb-fab--active' : ''}`}
                   onClick={() => setIsChatOpen(!isChatOpen)}
-                  title="WeaveBot Assistant"
+                  aria-expanded={isChatOpen} title="WeaveBot Assistant"
                 >
                   <Bot size={18} />
                 </button>
@@ -166,7 +168,7 @@ const Layout = ({ children }) => {
         </Navbar>
 
         {/* Page Content */}
-        <div className="flex-grow-1 overflow-auto p-4 p-md-5 pt-4">
+        <div className="flex-grow-1 overflow-auto p-3 p-lg-4">
           <Container fluid className="px-0">
             {children}
           </Container>

@@ -2,9 +2,9 @@
  * ChatService — Service layer for WeaveBot
  * 
  * Module 3: All intent detection, entity extraction, routing, and response formatting
- * are now handled by the Flask LLM backend (POST /api/bot/chat).
+ * are now handled by the local WeaveBot backend (POST /api/bot/chat).
  * 
- * Flow: User -> React UI -> ChatService -> POST /api/bot/chat -> Flask (LLM -> ActionRouter -> MongoDB -> ResponseEngine) -> React
+ * Flow: User -> React UI -> ChatService -> POST /api/bot/chat -> Flask (intent detection -> ActionRouter -> MongoDB -> ResponseEngine) -> React
  */
 
 import { ApiService } from './ApiService';
@@ -72,16 +72,16 @@ const conversationManager = new ConversationManager();
 const chatService = {
 
   /**
-   * Send a message and get a response from the Flask LLM backend.
+   * Send a message and get a response from the local WeaveBot backend.
    * 
-   * Flow: POST /api/bot/chat -> Flask (LLM -> ActionRouter -> MongoDB -> ResponseEngine)
+   * Flow: POST /api/bot/chat -> Flask (intent detection -> ActionRouter -> MongoDB -> ResponseEngine)
    */
   async sendMessage(message, conversationId) {
     // Store user message
     conversationManager.addMessage(conversationId, 'user', message);
 
     try {
-      // Send directly to the Flask LLM backend
+      // Send directly to the local WeaveBot backend
       const result = await ApiService.sendChatMessage(message, conversationId);
 
       const responseText = result?.response || "I processed your request.";

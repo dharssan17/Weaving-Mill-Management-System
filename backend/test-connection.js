@@ -5,11 +5,8 @@ const mongoose = require('mongoose');
 const testConnection = async () => {
   try {
     console.log('Testing MongoDB connection...');
-    console.log('MongoDB URI:', process.env.MONGODB_URI || 'Not set');
     
-    const conn = await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/weaving_mill_db', {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
+    const conn = await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/weaving_mill_db', {
       serverSelectionTimeoutMS: 5000, // 5 seconds timeout
     });
 

@@ -8,7 +8,7 @@ const {
   updateDelivery,
   deleteDelivery,
 } = require('../controllers/deliveryController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect } = require('../middleware/auth');
 
 // All routes are protected
 router.use(protect);
@@ -26,7 +26,7 @@ router
   .route('/:id')
   .get(getDelivery)
   .put(updateDelivery)
-  .delete(authorize('admin'), deleteDelivery); // Only admin can delete
+  .delete(deleteDelivery); // Only admin can delete
 
 module.exports = router;
 

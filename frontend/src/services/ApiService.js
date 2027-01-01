@@ -11,7 +11,7 @@ const apiClient = axios.create({
   }
 });
 
-// Optionally attach token if needed by the Flask backend
+// Use the same administrator session for WeaveBot.
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {

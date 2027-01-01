@@ -1,9 +1,8 @@
 const mongoose = require('mongoose');
 
 const connectDB = async () => {
-  const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:27017/weaving_mill_db';
+  const mongoURI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/weaving_mill_db';
   console.log('[MONGODB] Attempting to connect to MongoDB...');
-  console.log('[MONGODB] URI:', mongoURI.replace(/\/\/.*@/, '//***:***@')); // Hide credentials in logs
 
   mongoose.connection.on('connected', () => {
     console.log('[MONGODB] ✅ Connected successfully to MongoDB');
@@ -29,12 +28,8 @@ const connectDB = async () => {
   } catch (error) {
     console.error(`[MONGODB] ❌ Initial Connection Error: ${error.message}`);
     console.error(`[MONGODB] Error Code: ${error.code || 'N/A'}`);
-    console.error('\n[MONGODB] 💡 Troubleshooting:');
-    console.error('   1. Check your MONGODB_URI in the .env file');
-    console.error('   2. For MongoDB Atlas:');
-    console.error('      - Ensure your current IP is whitelisted (Atlas → Network Access → Add Current IP Address / 0.0.0.0/0)');
-    console.error('      - Verify username and password');
-    console.error('   3. For Local MongoDB: Ensure mongod service is running');
+    console.error('Check MONGODB_URI and the MongoDB service.');
+    throw error;
   }
 };
 

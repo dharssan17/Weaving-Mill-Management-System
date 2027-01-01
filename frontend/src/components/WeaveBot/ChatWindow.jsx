@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import {
   Bot, Search, Factory, ClipboardCheck, Truck,
-  FileText, Package, AlertTriangle, ShoppingCart
+  FileText, Package, ShoppingCart
 } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import TypingIndicator from './TypingIndicator';
@@ -14,8 +14,8 @@ const SUGGESTIONS = [
   { icon: <FileText size={14} />, text: 'Search Invoice INV1054', message: 'Search Invoice INV1054' },
   { icon: <Truck size={14} />, text: 'Search Delivery Challan DC1023', message: 'Search Delivery Challan DC1023' },
   { icon: <Package size={14} />, text: 'Show Yarn Return Slip', message: 'Show yarn return slip' },
-  { icon: <Factory size={14} />, text: 'Which loom is idle?', message: 'Running looms' },
-  { icon: <AlertTriangle size={14} />, text: 'Show delayed orders', message: 'Show delayed orders' },
+  { icon: <Factory size={14} />, text: 'Which looms are idle?', message: 'Which looms are idle?' },
+  { icon: <Truck size={14} />, text: 'Dispatch status', message: 'Dispatch status' },
   { icon: <ShoppingCart size={14} />, text: 'Explain weaving workflow', message: 'Production workflow' },
 ];
 

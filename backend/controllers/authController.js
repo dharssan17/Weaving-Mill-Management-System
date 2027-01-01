@@ -8,63 +8,6 @@ const generateToken = (id, role) => {
   });
 };
 
-// @desc    Register a new user
-// @route   POST /api/auth/register
-// @access  Public
-exports.register = async (req, res) => {
-  try {
-    const { username, email, password, role } = req.body;
-
-    // Validation
-    if (!username || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide username, email, and password',
-      });
-    }
-
-    // Check if user already exists
-    const userExists = await User.findOne({ $or: [{ email }, { username }] });
-
-    if (userExists) {
-      return res.status(400).json({
-        success: false,
-        message: 'User already exists',
-      });
-    }
-
-    // Create user
-    const user = await User.create({
-      username,
-      email,
-      password,
-      role: role || 'data_entry',
-    });
-
-    // Generate token with role
-    const token = generateToken(user._id, user.role);
-
-    res.status(201).json({
-      success: true,
-      message: 'User registered successfully',
-      data: {
-        user: {
-          id: user._id,
-          username: user.username,
-          email: user.email,
-          role: user.role,
-        },
-        token,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message || 'Server error',
-    });
-  }
-};
-
 // @desc    Login user
 // @route   POST /api/auth/login
 // @access  Public
@@ -75,7 +18,7 @@ exports.login = async (req, res) => {
     console.log('[LOGIN] Login attempt for email:', email);
 
     // Validation
-    if (!email || !password) {
+    if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
       console.log('[LOGIN] Missing email or password');
       return res.status(400).json({
         success: false,
@@ -83,64 +26,12 @@ exports.login = async (req, res) => {
       });
     }
 
-    // Check for user and include password
-    const user = await User.findOne({ email }).select('+password');
-
-    if (!user) {
-      console.log('[LOGIN] User not found for email:', email);
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid credentials',
-      });
+    const user = await User.findOne({ email, role: 'admin', isActive: true }).select('+password');
+    if (!user || !(await user.comparePassword(password))) {
+      return res.status(401).json({ success: false, message: 'Invalid administrator credentials' });
     }
 
-    console.log('[LOGIN] User found:', {
-      id: user._id,
-      username: user.username,
-      email: user.email,
-      role: user.role,
-      isActive: user.isActive,
-    });
-
-    // Check if user is active
-    if (!user.isActive) {
-      console.log('[LOGIN] User account is deactivated:', user._id);
-      return res.status(401).json({
-        success: false,
-        message: 'User account is deactivated',
-      });
-    }
-
-    // Ensure user has a role (for existing users without role)
-    if (!user.role) {
-      console.log('[LOGIN] User missing role, assigning default "data_entry":', user._id);
-      user.role = 'data_entry';
-      await user.save();
-    }
-
-    // Check password
-    const isMatch = await user.comparePassword(password);
-
-    if (!isMatch) {
-      console.log('[LOGIN] Password mismatch for user:', user._id);
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid credentials',
-      });
-    }
-
-    console.log('[LOGIN] Password verified successfully');
-
-    // Generate token with role (ensure role is set)
-    const userRole = user.role || 'data_entry';
-    const token = generateToken(user._id, userRole);
-
-    console.log('[LOGIN] Login successful for user:', {
-      id: user._id,
-      username: user.username,
-      role: userRole,
-    });
-
+    const token = generateToken(user._id, user.role);
     res.status(200).json({
       success: true,
       message: 'Login successful',
@@ -149,7 +40,7 @@ exports.login = async (req, res) => {
           id: user._id,
           username: user.username,
           email: user.email,
-          role: userRole,
+          role: user.role,
         },
         token,
       },
@@ -169,7 +60,7 @@ exports.login = async (req, res) => {
 // @access  Private
 exports.getMe = async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
+    const user = req.user;
 
     res.status(200).json({
       success: true,

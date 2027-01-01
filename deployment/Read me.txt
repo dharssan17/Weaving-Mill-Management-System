@@ -1,0 +1,28 @@
+Weaving Mill Management System
+
+First installation on a Windows laptop
+
+1. Install MongoDB Community Server 8.0 as a Windows service. Leave the service
+   running on 127.0.0.1 port 27017. MongoDB Compass is optional.
+2. Install Node.js 22 with npm and Python 3.12 with pip. Add both to PATH.
+3. Extract the entire ZIP to a permanent folder under your Windows user account.
+4. With internet access, double-click Setup.cmd. Enter your administrator email
+   and choose a password. The password stays hidden as you type.
+   Setup installs the CPU runtime and checks the MiniLM model included under
+   bot-backend\models\minilm. Keep that folder with the app. No model account,
+   API key or separate model download is needed.
+5. Double-click Start Mill.cmd. The app opens at http://localhost:5000.
+   Sign in with the email and password you chose. Daily use works offline.
+   Keep the command window open. Press Ctrl+C in it to stop the application.
+
+Data and recovery
+
+The application uses the local MongoDB database weaving_mill_db. On a fresh
+installation it starts with an administrator and no mill records. Running setup
+again preserves existing accounts and data. If this laptop already contains
+weaving_mill_db, confirm that it belongs to this mill before starting setup.
+
+The application folder does not contain the database. Back up weaving_mill_db
+to a separate device and test restoring it before relying on this laptop.
+Keep the backend .env file private. Use a separate Windows account for mill
+work because other local programs can access a default local MongoDB service.

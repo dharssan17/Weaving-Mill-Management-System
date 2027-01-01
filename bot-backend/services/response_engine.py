@@ -25,6 +25,14 @@ def build_response(intent, service_data, entities=None, context=None):
         else service_data
     )
 
+    if isinstance(data, dict) and data.get("type") == "error":
+        return {
+            "intent": intent,
+            "response": data["message"],
+            "data": None,
+            "context_update": {"last_intent": intent},
+        }
+
     if intent == "RESET_CONTEXT":
         return {
             "intent": intent,
@@ -338,7 +346,7 @@ def build_response(intent, service_data, entities=None, context=None):
             "• **Dispatch Status** — Shipping and delivery overview\n"
             "• **Search Invoice** — Look up invoice details\n"
             "• **Search Delivery Challan** — Find challan information\n"
-            "• **Delayed Orders** — View overdue orders\n"
+            "• **Packing Status** — View packing progress\n"
             "• **Running Looms** — Check loom utilization\n"
             "• **Yarn Return Slip** — Recent yarn returns\n"
             "• **Search Purchase Order** — PO details\n\n"

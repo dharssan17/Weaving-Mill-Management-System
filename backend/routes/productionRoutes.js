@@ -7,7 +7,7 @@ const {
   updateProduction,
   deleteProduction,
 } = require('../controllers/productionController');
-const { protect, authorize } = require('../middleware/auth');
+const { protect } = require('../middleware/auth');
 
 // All routes are protected
 router.use(protect);
@@ -22,7 +22,7 @@ router
   .route('/:id')
   .get(getProduction)
   .put(updateProduction)
-  .delete(authorize('admin'), deleteProduction); // Only admin can delete
+  .delete(deleteProduction); // Only admin can delete
 
 module.exports = router;
 

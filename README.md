@@ -12,9 +12,9 @@ The **Weaving Mill Management System** is a full-stack ERP web application built
 
 The repository is organized into three independent runtime services sharing a single MongoDB database (`weaving_mill_db`):
 
-1. **`frontend/` — React 18 SPA (Port `3000`)**: Bootstrap 5 UI with role-aware views, Recharts analytics dashboard, A4 Tax Invoice & Delivery Slip print/PDF generation, and the slide-out **WeaveBot** chat panel.
-2. **`backend/` — Node.js / Express REST API (Port `5000`)**: Core transactional ERP backend with Mongoose ODM, JWT authentication, and Role-Based Access Control (RBAC).
-3. **`bot-backend/` — Python / Flask Microservice (Port `5001`)**: Dedicated **WeaveBot** AI assistant API powered by Groq LLM intent parsing, in-memory multi-turn conversation context, a 14-stage weaving workflow engine, rule-based fallback, and direct PyMongo read access.
+1. **`frontend/` — React 18 SPA (Port `3000`)**: Bootstrap 5 UI with administrator views, Recharts analytics dashboard, A4 Tax Invoice & Delivery Slip print/PDF generation, and the slide-out **WeaveBot** chat panel.
+2. **`backend/` — Node.js / Express REST API (Port `5000`)**: Core transactional ERP backend with Mongoose ODM, JWT authentication, and administrator-only access.
+3. **`bot-backend/` — Python / Flask Microservice (Port `5001`)**: Dedicated **WeaveBot** AI assistant API with local intent matching and offline MiniLM inference, in-memory multi-turn conversation context, a 14-stage weaving workflow engine, rule-based fallback, and direct PyMongo read access.
 
 ---
 
@@ -26,12 +26,12 @@ The repository is organized into three independent runtime services sharing a si
 │  ERP Pages (Dashboard, Orders, Production, Delivery, Billing, Yarn, etc.) │
 │  WeaveBot Panel (chatService.js -> ApiService.js)                         │
 └───────────────┬───────────────────────────────────┬───────────────────────┘
-                │ HTTP + JWT (/api/*)               │ HTTP (/api/bot/*)
+                │ HTTP + JWT (/api/*)               │ HTTP + JWT (/api/bot/*)
                 ▼                                   ▼
 ┌───────────────────────────────┐   ┌───────────────────────────────────────┐
 │  Node.js / Express (:5000)    │   │  Python / Flask Microservice (:5001)  │
-│  - Auth & RBAC (JWT + bcrypt) │   │  - POST /api/bot/chat                 │
-│  - CRUD Controllers           │   │  - LLMService (Groq) + Fallback Rules │
+│  - Admin auth (JWT + bcrypt) │   │  - POST /api/bot/chat                 │
+│  - CRUD Controllers           │   │  - Local rules and MiniLM │
 │  - Mongoose Models & Hooks    │   │  - ConversationService (Memory)       │
 │  - Server Entry: server.js    │   │  - ActionRouter & ResponseEngine      │
 └───────────────┬───────────────┘   │  - 14-Stage Workflow Engine           │
@@ -48,9 +48,6 @@ The repository is organized into three independent runtime services sharing a si
 
 ### Key Architectural Principles
 
-- **Database as Single Source of Truth**: In WeaveBot, the LLM (`LLMService`) **only** performs structured intent and entity extraction (returning JSON). It never fabricates or answers operational metrics directly—all data comes from MongoDB via `Repository` and the service layer.
-- **Microservice Isolation**: AI/NLP dependencies (`groq`, Python, Flask) are isolated in `bot-backend/` on port `5001`, separate from the core transactional Node.js ERP backend on port `5000`.
-- **Resilient Intent Pipeline**: If `GROQ_API_KEY` is missing, times out (`10s`), or returns unparseable output, `LLMService.detect_intent()` transparently falls back to deterministic regex rules in `bot-backend/services/intent_service.py`.
 
 ---
 
@@ -60,9 +57,8 @@ The repository is organized into three independent runtime services sharing a si
 | :--- | :--- |
 | **Frontend** | React `18.2.0`, React Router DOM `6.20.1`, React Bootstrap `2.9.1`, Bootstrap `5.3.2`, Axios `1.6.2`, Recharts `3.8.1`, Lucide React `0.577.0`, `html2pdf.js` `0.14.0`, `jspdf` `2.5.2`, Create React App (`react-scripts` `5.0.1`) |
 | **Core Backend** | Node.js, Express `4.18.2`, Mongoose `8.0.3`, `jsonwebtoken` `9.0.2`, `bcryptjs` `2.4.3`, `cors` `2.8.5`, `dotenv` `16.3.1`, `nodemon` `3.0.2` |
-| **Bot Backend** | Python 3.12, Flask `3.0.3`, Flask-Cors `4.0.0`, PyMongo `4.6.3`, `groq>=0.11.0`, `python-dotenv` `1.0.1`, Gunicorn `22.0.0` |
+| **Bot Backend** | Python 3.12, Flask `3.0.3`, Flask-Cors `4.0.0`, PyMongo `4.6.3`, ONNX Runtime and MiniLM, `python-dotenv` `1.0.1`, Gunicorn `22.0.0` |
 | **Database** | MongoDB (`weaving_mill_db` via Mongoose in `backend/` and PyMongo in `bot-backend/`) |
-| **LLM Provider** | Groq Cloud API (default model `qwen/qwen3.6-27b`, configurable via `GROQ_MODEL`) |
 
 ---
 
@@ -71,8 +67,6 @@ The repository is organized into three independent runtime services sharing a si
 ```text
 consults/
 ├── README.md                              # Complete project documentation & context
-├── walkthrough.md                         # WeaveBot workflow engine notes
-├── walkthrough1, 2, 3, 5                  # Historical WeaveBot refactoring walkthroughs
 │
 ├── backend/                               # Node.js + Express ERP API (Port 5000)
 │   ├── server.js                          # Express entrypoint, middleware, route mounting
@@ -82,9 +76,9 @@ consults/
 │   ├── config/
 │   │   └── database.js                    # Mongoose connection setup & diagnostics
 │   ├── middleware/
-│   │   └── auth.js                        # JWT `protect` & role-based `authorize(...roles)`
+│   │   └── auth.js                        # JWT `protect` & active administrator check
 │   ├── models/
-│   │   ├── User.js                        # Auth users (admin, data_entry)
+│   │   ├── User.js                        # Administrator accounts
 │   │   ├── Customer.js                    # Buyer master
 │   │   ├── Order.js                       # Fabric orders & weaving specs (keyed by designNo)
 │   │   ├── Production.js                  # Daily loom production entries + totalMtrs hooks
@@ -116,21 +110,19 @@ consults/
 │   └── scripts/
 │       ├── setupDatabase.js               # Seeds default admin user & inspects collections
 │       ├── resetAdminPassword.js          # Resets admin@example.com password
-│       ├── migrateUserRoles.js            # Backfills missing user roles to 'data_entry'
 │       └── testAll.js                     # Sanity-loads models, controllers, and routes
 │
 ├── bot-backend/                           # Python + Flask WeaveBot API (Port 5001)
 │   ├── app.py                             # Flask app factory, CORS, /health, /api/bot blueprint
 │   ├── config.py                          # Flask Config
 │   ├── requirements.txt
-│   ├── .env.example                       # Template for GROQ_API_KEY & GROQ_MODEL
 │   ├── database/
 │   │   ├── db.py                          # PyMongo singleton (reads backend/.env MONGODB_URI)
 │   │   └── repository.py                  # Pure MongoDB read layer + ObjectId stringification
 │   ├── routes/
 │   │   └── chatbot.py                     # /api/bot/* endpoints & /chat orchestration
 │   ├── services/
-│   │   ├── llm_service.py                 # Groq LLM intent/entity parser + JSON cleaner + fallback
+│   │   ├── semantic_intent.py            # Local MiniLM intent matching
 │   │   ├── intent_service.py              # Regex rule-based intent & entity fallback engine
 │   │   ├── conversation_service.py        # In-memory multi-turn context & history manager
 │   │   ├── action_router.py               # Maps 15 intents to domain service calls
@@ -143,7 +135,7 @@ consults/
 │   │   ├── dispatch_service.py            # Dispatch status summary from deliveries
 │   │   ├── document_service.py            # Invoice, Challan, Yarn Return, PO lookups
 │   │   └── loom_service.py                # Running & idle loom status (20-loom model)
-│   ├── test_module2.py                    # LLM + rule-based intent detection test script
+│   ├── test_local_intent.py               # Offline intent regression tests
 │   ├── test_module3_integration.py        # Live POST /api/bot/chat integration test suite
 │   └── test_module4_memory.py             # Multi-turn conversation memory verification suite
 │
@@ -207,12 +199,13 @@ consults/
 
 ## 5. User Roles & Access Control
 
+Setup creates the administrator. All business endpoints require an active administrator. WeaveBot verifies each session with the local Node API on port 5000. For live chatbot integration scripts, set `WEAVEBOT_TEST_TOKEN` to a valid administrator session token.
+
 Authentication uses **JWT** (`Authorization: Bearer <token>`, 30-day expiration) with passwords hashed via `bcryptjs` (10 salt rounds).
 
 | Role | Capabilities |
 | :--- | :--- |
 | **`admin`** | Full system access across all modules, including creating/editing/deleting Invoices, Yarn Suppliers, Yarn Purchases, and Yarn Returns, plus deleting Customers, Orders, Production logs, and Deliveries. |
-| **`data_entry`** | Default registration role. Can view Dashboard, manage Customers (create/read/update), Orders (create/read/update), Production (create/read/update), and Deliveries (create/read/update), and read Invoices and Yarn records. Cannot delete records or mutate Billing/Yarn Master records. |
 
 ---
 
@@ -224,7 +217,7 @@ All schemas enable `{ timestamps: true }` (`createdAt`, `updatedAt`).
 - `username`: `String` (required, unique, trimmed, min 3 chars)
 - `email`: `String` (required, unique, lowercase, trimmed, email regex)
 - `password`: `String` (required, min 6 chars, `select: false`, bcrypt-hashed in `pre('save')`)
-- `role`: `String` (`enum: ['admin', 'data_entry']`, default `'data_entry'`)
+- `role`: `String` (required, only `admin`)
 - `isActive`: `Boolean` (default `true`)
 
 ### 6.2 `Customer` (`customers`)
@@ -326,7 +319,6 @@ All protected routes require `Authorization: Bearer <token>`.
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | Public | Server health check (`{ status: 'OK', message: 'Server is running' }`) |
-| `POST` | `/api/auth/register` | Public | Register user (`username`, `email`, `password`, optional `role`) -> returns user & JWT |
 | `POST` | `/api/auth/login` | Public | Login (`email`, `password`) -> returns user & JWT |
 | `GET` | `/api/auth/me` | Protected | Get currently authenticated user profile |
 
@@ -394,10 +386,10 @@ All protected routes require `Authorization: Bearer <token>`.
 
 1. **Receive Request**: `{ "conversationId": "...", "message": "..." }`.
 2. **Load Context**: `ConversationService.get_context(conversationId)` retrieves `lastDesignNo`, `lastCustomer`, `lastInvoiceNo`, `lastChallanNo`, `lastPurchaseOrder`, `lastIntent`, `lastResponseType`, and `lastOrderList`.
-3. **Intent & Entity Extraction (`LLMService.detect_intent`)**:
+3. **Intent & Entity Extraction**:
    - Fast deterministic checks handle reset commands (`"reset context"`, `"clear chat"`, `"start over"`) and ordinal list references (`"track the first one"`).
-   - Otherwise calls Groq API (`GROQ_MODEL`, default `qwen/qwen3.6-27b`, `temperature=0.1`, `timeout=10s`) with `INTENT_SYSTEM_PROMPT` + conversation context & follow-up rules.
-   - Strips `<think>...</think>` tags and markdown fences via `_parse_intent_json()`, clamps confidence, enriches missing follow-up entities from context, and falls back to regex `intent_service.py` on any error.
+   - Local mode tries commands first. For unclear questions, `services/semantic_intent.py` compares the message with example phrases using the bundled quantized MiniLM model. Low scores and near ties trigger clarification. The similarity score is not a calibrated probability.
+   - Both paths use `intent_service.py` for identifiers and conversation context. Only the service layer reads business data.
 4. **Action Routing (`action_router.py`)**: Dispatches the intent to domain services (`order_service`, `production_service`, `quality_service`, `document_service`, `loom_service`, etc.), which read MongoDB via `Repository`.
 5. **Response & Card Building (`response_engine.py`)**: Produces conversational text, a structured UI card payload, and `context_update` fields.
 6. **Persist State**: Updates `ConversationService` context and history and returns:
@@ -411,7 +403,7 @@ All protected routes require `Authorization: Bearer <token>`.
        "data": { "type": "workflow_card", "...": "..." },
        "confidence": 0.97,
        "entities": { "designNo": "E1-D01" },
-       "source": "llm"
+       "source": "semantic"
      }
    }
    ```
@@ -457,7 +449,6 @@ All protected routes require `Authorization: Bearer <token>`.
 - `GET /health` — Service health check
 - `GET /api/bot/health` — Detailed health check (`repository`, `workflow`, `conversation`)
 - `GET /api/bot/test` — Sample payloads from all services
-- `POST /api/bot/test-llm` — Direct Groq LLM connectivity test (`{ "message": "..." }`)
 - `POST /api/bot/chat` — Main conversational endpoint
 - `GET /api/bot/orders` (`?customer=<name>`), `GET /api/bot/orders/count`, `GET /api/bot/orders/<design_no|pending|completed>`
 - `GET /api/bot/production/summary`, `GET /api/bot/production/<design_no>`
@@ -488,11 +479,14 @@ All protected routes require `Authorization: Bearer <token>`.
 
 ## 10. Environment Configuration & Setup
 
-### Prerequisites
+### Windows customer installation
+
+Run `npm run build` in `frontend` using the default localhost API addresses, then run `python deployment/package.py` from the repository root. Transfer only `dist/Weaving-Mill-Windows.zip`. Follow the included `Read me.txt` to install MongoDB Community Server, create the administrator, and start the application. The package runs WeaveBot offline and serves the compiled frontend from the Node API on port 5000.
+
+### Development prerequisites
 - **Node.js** (v14+ recommended) and **npm**
 - **Python** (3.10–3.12 recommended) and **pip**
 - **MongoDB** (local `mongod` or MongoDB Atlas cluster)
-- **Groq API Key** (optional; WeaveBot falls back to rule-based detection if omitted)
 
 ### 1. Core Backend Setup (`backend/`)
 
@@ -504,19 +498,20 @@ npm install
 Create `backend/.env` (see `backend/.env.example`):
 ```env
 PORT=5000
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-url>/weaving_mill_db?retryWrites=true&w=majority
+MONGODB_URI=mongodb://127.0.0.1:27017/weaving_mill_db
 JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
 NODE_ENV=development
 FRONTEND_URL=http://localhost:3000
 ```
 
-Test DB connectivity and seed the default admin account (`admin@example.com` / `admin123`):
+Start the local MongoDB service before launching the API. To use Atlas, set `MONGODB_URI` to the Atlas connection string. Changing the address selects a database. Transfer any existing records separately and verify them before switching.
+
+Test the connection and start the API:
 ```bash
 node test-connection.js
-node scripts/setupDatabase.js
 npm run dev   # or: npm start
 ```
-> **Security Note**: Change the default seeded admin password after first login (`scripts/resetAdminPassword.js` can also reset it).
+For a new empty database only, run `node scripts/setupDatabase.js` to create the first administrator. Change the default password immediately after login.
 
 ### 2. WeaveBot Microservice Setup (`bot-backend/`)
 
@@ -525,13 +520,11 @@ cd bot-backend
 pip install -r requirements.txt
 ```
 
-Create `bot-backend/.env` (see `bot-backend/.env.example`):
-```env
-GROQ_API_KEY=your_groq_api_key_here
-# Optional model override (code defaults to qwen/qwen3.6-27b)
-# GROQ_MODEL=qwen/qwen3.6-27b
-```
 > Note: `bot-backend/database/db.py` automatically loads `MONGODB_URI` from `../backend/.env`.
+
+For local mode, use 64-bit Python 3.12 on Windows. Keep `bot-backend/models/minilm` with the source. From `bot-backend`, run `python services/semantic_intent.py` to check CPU inference and `python -m unittest test_local_intent` to check routing. The Windows ZIP includes the model and tokenizer. Setup installs the runtime and runs the model check. A running bot loads the model on its first semantic question and reuses it for later questions.
+
+Both backends listen on `127.0.0.1` by default. Set `HOST` explicitly for a server deployment. Restart both backends after changing the database connection.
 
 Start the Flask server on port `5001`:
 ```bash
@@ -564,11 +557,9 @@ npm start
 - `node test-connection.js` — Verifies `MONGODB_URI` connection and lists collections.
 - `node scripts/setupDatabase.js` — Creates default admin user (`admin@example.com` / `admin123`) if absent and prints collection counts.
 - `node scripts/resetAdminPassword.js` — Resets `admin@example.com` password.
-- `node scripts/migrateUserRoles.js` — Assigns `'data_entry'` to users missing a `role` field.
 - `node scripts/testAll.js` — Requires all models, controllers, and routes to catch syntax/import issues.
 
 ### `bot-backend/` Verification Scripts
-- `python test_module2.py` — Tests rule-based fallback and `LLMService.detect_intent()` + `ActionRouter`.
 - `python test_module3_integration.py` — Runs end-to-end HTTP queries against `http://localhost:5001/api/bot/chat`.
 - `python test_module4_memory.py` — Verifies multi-turn follow-up chains, list selection (`"Track the first one"`), context replacement, and `"Reset context"`.
 

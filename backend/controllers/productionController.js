@@ -3,7 +3,7 @@ const Order = require('../models/Order');
 
 // @desc    Get all productions
 // @route   GET /api/productions
-// @access  Private (admin, data_entry)
+// @access  Administrator
 exports.getProductions = async (req, res) => {
   try {
     const { designNo, page = 1, limit = 50 } = req.query;
@@ -48,7 +48,7 @@ exports.getProductions = async (req, res) => {
 
 // @desc    Get single production
 // @route   GET /api/productions/:id
-// @access  Private (admin, data_entry)
+// @access  Administrator
 exports.getProduction = async (req, res) => {
   try {
     const production = await Production.findById(req.params.id)
@@ -88,7 +88,7 @@ exports.getProduction = async (req, res) => {
 
 // @desc    Create production
 // @route   POST /api/productions
-// @access  Private (admin, data_entry)
+// @access  Administrator
 exports.createProduction = async (req, res) => {
   try {
     const { orderId, designNo, date, loomNo, dcNo, pieces, todayMtrs, remarks } = req.body;
@@ -199,7 +199,7 @@ exports.createProduction = async (req, res) => {
 
 // @desc    Update production
 // @route   PUT /api/productions/:id
-// @access  Private (admin, data_entry)
+// @access  Administrator
 exports.updateProduction = async (req, res) => {
   try {
     const { orderId, designNo, date, loomNo, dcNo, pieces, todayMtrs, remarks } = req.body;

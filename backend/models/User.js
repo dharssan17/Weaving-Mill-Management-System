@@ -25,8 +25,7 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['admin', 'data_entry'],
-    default: 'data_entry',
+    enum: ['admin'],
     required: true,
   },
   isActive: {
